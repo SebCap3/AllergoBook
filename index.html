@@ -87,7 +87,7 @@ button:disabled{opacity:.5;cursor:default}
 #histo .l b{font-weight:600}#histo .l em{font-style:normal;grid-column:1/-1;background:var(--tint);border-radius:8px;padding:8px 10px;margin-top:4px;overflow-wrap:anywhere}
 #filtre{margin:16px 0}#filtre button[aria-pressed=true]{background:var(--teal);color:var(--on);border-color:transparent}
 </style>
-<section class="band" data-p="historique"><div class="in"><div class="row" id="filtre" role="group" aria-label="Filtrer l’historique"><button data-fi="tout">Tout</button><button data-fi="note">Avec note</button><button data-fi="non">Non prises</button></div><div id="histo"></div><div class="row" style="margin-top:20px"><button id="hist" data-a="hist">Reprendre les prises passées</button></div></div></section>
+<section class="band" data-p="historique"><div class="in"><div class="row" id="filtre" role="group" aria-label="Filtrer l’historique"><button data-fi="tout">Tout</button><button data-fi="note">Avec note</button><button data-fi="non">Non prises</button></div><p id="h-man" style="margin-bottom:16px" hidden><button data-a="heures"></button></p><div id="histo"></div><div class="row" style="margin-top:20px"><button id="hist" data-a="hist">Reprendre les prises passées</button></div></div></section>
 <style>
 #soin{background:var(--tint)}#soin .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(28px,4vw,56px)}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;text-decoration:none}
@@ -358,6 +358,7 @@ function render(){
  const dejà=[...$('histo').querySelectorAll('details')],ouv=new Set(dejà.filter(x=>x.open).map(x=>x.dataset.g)),vus=new Set(dejà.map(x=>x.dataset.g));
  $('histo').innerHTML=[...mm].map(([k,L],i)=>{const ok=L.filter(x=>x[1]?.s==='pris').length;return`<details data-g="${k}" ${filtre!=='tout'||(vus.has(k)?ouv.has(k):!i)?'open':''}><summary><b>${fmt(n(k+'-01'),{month:'long',year:'numeric'})}</b><span>${filtre==='tout'?ok+(ok>1?' prises':' prise')+(L.length>ok?', '+(L.length-ok)+' sans prise':''):L.length+(L.length>1?' jours':' jour')}</span></summary>${L.map(([d,r])=>`<button class="l" data-d="${d}"><b>${fmt(d,{weekday:'short',day:'numeric',month:'short'})}</b><span class="soft">${esc(r?.h||'–')}</span><span>${!r?'<span style="color:var(--red)">Non renseigné</span>':r.s==='pris'?esc(qty(r.dose,t.unite)+(r.c?' à '+ir(r.c):''))+`<br><span class="soft small">${esc(r.parts?r.parts.map(p=>nomF(p.fl)+' ('+num(p.dose)+')').join(' puis '):nomF(r.fl)||'Flacon non précisé')}</span>`:'<span style="color:var(--red)">Non prise</span>'}</span>${r?.note?`<em>${esc(r.note)}</em>`:''}</button>`).join('')}</details>`}).join('')||`<p>${filtre==='note'?'Aucune note. Ajoutez-en une en touchant un jour du calendrier.':filtre==='non'?'Aucune prise manquée.':'Vos prises apparaîtront ici.'}</p>`;
  for(const x of $('filtre').children)x.setAttribute('aria-pressed',x.dataset.fi===filtre);
+ const sh=recs(t).filter(r=>r.s==='pris'&&!r.h).length;$('h-man').hidden=!sh;$('h-man').firstChild.textContent=sh>1?`Mettre ${t.heure} aux ${sh} prises sans heure`:`Mettre ${t.heure} à la prise sans heure`;
  // réglages
  let j0=1;const pas=t.pal.map(p=>{const x=j0;j0+=p.j||0;return`<li>${p.j?(p.j>1?`Jours ${x} à ${x+p.j-1}`:`Jour ${x}`):`À partir du jour ${x}`} : ${esc(qty(p.dose,t.unite)+(p.c?' à '+ir(p.c):''))}</li>`}).join('');
  $('regl').innerHTML=`<h2>${esc(t.nom)}</h2><dl><dt>Dose actuelle</dt><dd>${esc(dq(t,now))}${t.pal.length>1?`<details><summary class="small">Voir tous les paliers</summary><ol style="list-style:none;padding:0">${pas}</ol></details>`:''}</dd><dt>Fréquence</dt><dd>${t.tous===1?'Tous les jours':'Tous les '+t.tous+' jours'}, vers ${esc(t.heure)}</dd><dt>Début</dt><dd>${fmt(n(t.debut))}</dd>${t.fin?`<dt>Fin</dt><dd>${fmt(n(t.fin))}</dd>`:''}<dt>Minuteur</dt><dd>${(t.minut??2)>0?num(t.minut??2)+' min':'Désactivé'}</dd><dt>Amorçage par flacon</dt><dd>${esc(qty(t.amor||0,t.unite))}</dd><dt>Renouvellement</dt><dd>${t.drdv} j pour le rendez-vous, ${t.dliv} j pour recevoir les flacons, ${t.marge} j de marge</dd></dl><div class="row"><button class="main" data-a="edit">Modifier le traitement</button><button data-a="new">Nouveau traitement</button></div>`;
@@ -428,6 +429,10 @@ $('ff').onsubmit=e=>{e.preventDefault();const t=tr(),g=k=>$('f-'+k).value;let fl
  $('df').close();save({[t.id]:{...t,fl,rdv:!fsel&&t.rdv&&n(t.rdv)<=today()?'':t.rdv}},fsel?'Flacon modifié.':'Flacons ajoutés.')};
 $('f-sup').onclick=e=>{if(!sure(e.target))return;const t=tr();$('df').close();save({[t.id]:{...t,fl:t.fl.filter(f=>f.id!==fsel)}},'Flacon supprimé.')};
 
+// Complète avec l'heure habituelle les prises sans heure ; celles qui en ont une ne changent pas
+function heures(){const t=tr(),ch={};let nb=0;for(const[id,m]of docs){if(m.kind!=='mois'||m.tid!==t.id)continue;const days={...m.days};let k=0;
+  for(const j in days)if(days[j].s==='pris'&&!days[j].h){days[j]={...days[j],h:t.heure};k++}if(k){ch[id]={...m,days};nb+=k}}
+ if(nb)save(ch,`${t.heure} ajouté à ${nb} prise${nb>1?'s':''}.`)}
 function openH(){const t=tr(),y=today()-1;$('h-du').value=t.debut;$('h-au').value=iso(y);$('h-du').min=$('h-au').min=t.debut;$('h-du').max=$('h-au').max=iso(y);$('h-non').value='';
  $('h-fl').innerHTML=t.fl.map((f,i)=>`<label>${esc(f.nom+(f.c?', '+ir(f.c):''))}<input id="h-f${i}" type="date" max="${iso(today())}" value="${esc(f.ouv)}"></label>`).join('')||'<p class="small">Aucun flacon enregistré.</p>';$('dh').showModal()}
 $('h-non').oninput=e=>e.target.setCustomValidity('');
@@ -522,7 +527,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(s.o){onglet=s.o;render();scrollTo(0,0);return}if(s.fi){filtre=s.fi;$('histo').innerHTML='';render();return}
  if('close'in s)b.closest('dialog').close();else if(s.t){cur=s.t;render()}else if(s.d)openJ(+s.d,s.spl);else if(s.f)openF(s.f);else if(s.dl)dl(s.dl);else if(s.od)od(b);else if(s.v){$('v-img').src=local_.url(s.v);$('dv').showModal()}
  else if(s.end){const t=tr();save({[t.id]:{...t,fl:t.fl.map(f=>f.id===s.end?{...f,fin:iso(today())}:f)}},'Flacon terminé.')}
- else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,med:openM,addord:openO,exporter,choisir:()=>$('b-file').click()})[s.a]()});
+ else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,heures,med:openM,addord:openO,exporter,choisir:()=>$('b-file').click()})[s.a]()});
 document.addEventListener('submit',e=>{if(e.target.id!=='fr')return;e.preventDefault();const t=tr();save({[t.id]:{...t,rdv:$('r-date').value}},$('r-date').value?'Rendez-vous noté.':'Rendez-vous retiré.')});
 const shift=k=>{const d=new Date(mo*864e5);mo=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+k,1)/864e5;render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('auj').onclick=()=>{mo=null;render()};

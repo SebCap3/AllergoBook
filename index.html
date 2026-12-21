@@ -92,16 +92,16 @@ button:disabled{opacity:.5;cursor:default}
 #soin{background:var(--tint)}#soin .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(28px,4vw,56px)}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;text-decoration:none}
 #med p{margin-top:8px;overflow-wrap:anywhere;white-space:pre-line}#med a:not(.btn){color:var(--teal)}
-#ords{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
-#ords article{background:var(--bg);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
-#ords .vue{display:grid;place-items:center;width:100%;height:150px;padding:0;overflow:hidden;border-radius:8px;background:var(--tint);font-size:22px}#ords img{width:100%;height:100%;object-fit:cover;object-position:top}
+#docs{display:grid;gap:32px}.ords{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:12px;margin-top:16px}
+.ords article{background:var(--bg);border-radius:12px;padding:12px;display:grid;gap:8px;align-content:start}
+.ords .vue{display:grid;place-items:center;width:100%;height:150px;padding:0;overflow:hidden;border-radius:8px;background:var(--tint);font-size:22px}.ords img{width:100%;height:100%;object-fit:cover;object-position:top}
 @media(max-width:700px){#soin .in{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band" id="soin" data-p="documents"><div class="in"><div id="med"></div><div><div class="row" style="justify-content:space-between"><h2>Ordonnances</h2><button class="main" id="ordadd" data-a="addord">Ajouter une ordonnance</button></div><div id="ords"></div></div></div></section>
+<section class="band" id="soin" data-p="documents"><div class="in"><div id="med"></div><div id="docs"></div></div></section>
 <style>#regl dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:0 16px;margin:16px 0;max-width:640px}#regl dt,#regl dd{margin:0;padding:10px 0;border-top:1px solid var(--line)}#regl dt{color:var(--soft)}#regl dd{font-weight:600}#regl li{padding:3px 0;font-weight:400}#regl ol{margin:6px 0 0;padding-left:20px}#regl summary{cursor:pointer}</style>
 <section class="band" data-p="reglages"><div class="in" id="regl"></div></section>
 </main>
-<section class="band" id="sauv" data-p="reglages" style="background:var(--tint)" hidden><div class="in"><h2>Sauvegarde</h2><p style="margin:10px 0 14px;max-width:70ch">Vos données ne sont que sur cet appareil. Si vous le perdez ou supprimez l’application, seule une sauvegarde permet de les retrouver. Enregistrez le fichier dans Fichiers, iCloud Drive ou Proton Drive. Il contient tout, ordonnances comprises, et n’est pas chiffré.</p>
+<section class="band" id="sauv" data-p="reglages" style="background:var(--tint)" hidden><div class="in"><h2>Sauvegarde</h2><p style="margin:10px 0 14px;max-width:70ch">Vos données ne sont que sur cet appareil. Si vous le perdez ou supprimez l’application, seule une sauvegarde permet de les retrouver. Enregistrez le fichier dans Fichiers, iCloud Drive ou Proton Drive. Il contient tout, documents compris, et n’est pas chiffré.</p>
 <p id="sauvd" style="font-weight:600;margin-bottom:12px"></p><div class="row"><button class="main" id="b-exp" data-a="exporter">Télécharger une sauvegarde</button><button data-a="choisir">Restaurer une sauvegarde</button><input type="file" id="b-file" accept=".json,application/json" hidden></div></div></section>
 
 <footer class="band" data-p="accueil reglages" style="background:var(--deep);color:#fff"><div class="in">
@@ -187,12 +187,27 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{font-weight:80
 <label>Lien de prise de rendez-vous<input id="m-lien" inputmode="url" maxlength="500" placeholder="https://" autocomplete="off"></label>
 <label>Remarques<textarea id="m-rem" rows="2" maxlength="400" placeholder="ex. secrétariat ouvert le matin"></textarea></label>
 <div class="row"><button class="main">Enregistrer</button><button type="button" data-close>Annuler</button><button type="button" class="bad" id="m-sup">Supprimer</button></div></form></dialog>
-<dialog id="dord" aria-labelledby="doh"><form id="fo"><h2 id="doh">Ajouter une ordonnance</h2>
-<label>Photo ou PDF<input id="o-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small>32 Mo au maximum.</small></label>
-<div class="g2"><label>Date<input id="o-date" type="date" required></label><label>Titre<input id="o-titre" required maxlength="60" value="Ordonnance"></label></div>
+<dialog id="dord" aria-labelledby="doh"><form id="fo"><h2 id="doh">Ajouter un document</h2>
+<label>Type<select id="o-cat"><option value="ord">Ordonnance</option><option value="ana">Résultats d’analyses</option><option value="car">Carnet de suivi</option></select></label>
+<label>Fichier<input id="o-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,application/json,.json" required><small>Photo, PDF ou livret préparé (.json). 32 Mo au maximum.</small></label>
+<div class="g2"><label>Date<input id="o-date" type="date" required></label><label>Titre<input id="o-titre" required maxlength="60"></label></div>
 <p id="o-err" role="alert" style="color:var(--red);font-weight:600" hidden></p>
 <div class="row"><button class="main" id="o-ok">Ajouter</button><button type="button" data-close>Annuler</button></div></form></dialog>
-<dialog id="dv" aria-label="Ordonnance" style="width:min(960px,calc(100vw - 24px))"><div style="padding:14px;display:grid;gap:12px"><div><button type="button" data-close>Fermer</button></div><img id="v-img" alt="Ordonnance" style="width:100%"></div></dialog>
+<style>
+#dv{width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;background:#10262d;color:#fff}
+#dv>div{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#dv .b{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+#dv .b:first-child{padding-top:calc(8px + env(safe-area-inset-top,0px))}#dv .b:last-child{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+#dv button,#dv select{border:1px solid #ffffff66;background:transparent;color:#fff;min-width:44px}#dv .b button{flex:none;padding:8px 12px}#dv select{flex:1 1 0;width:auto}.ords>p{grid-column:1/-1}#dv button[aria-pressed=true]{background:#fff;color:#10262d}#dv select option{color:#10262d;background:#fff}
+#v-t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#v-n{font-variant-numeric:tabular-nums;min-width:4.5em;text-align:center}
+#v-p{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain}
+#v-p .pg{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow:auto;display:flex;padding:4px;overscroll-behavior:contain}
+#v-p img{margin:auto;max-width:100%;max-height:100%;border-radius:4px}#v-p.zoom img{max-width:none;max-height:none;width:210%;flex:none}
+@media(min-width:900px){#v-p.zoom img{width:110%}}
+</style>
+<dialog id="dv" aria-labelledby="v-t"><div><div class="b"><span id="v-t"></span><button type="button" data-close>Fermer</button></div>
+<div id="v-p" tabindex="0"></div>
+<div class="b"><button id="v-a" aria-label="Page précédente">←</button><select id="v-s" aria-label="Sommaire"></select><span id="v-n" role="status"></span><button id="v-z" aria-pressed="false">Zoom</button><button id="v-b" aria-label="Page suivante">→</button></div></div></dialog>
 <dialog id="dr" aria-labelledby="drh"><form id="fr2"><h2 id="drh">Restaurer cette sauvegarde ?</h2><p id="r-txt"></p><p>Elle remplacera toutes les données actuelles de l’application.</p><div class="row"><button class="main" id="r-ok">Remplacer mes données</button><button type="button" data-close>Annuler</button></div></form></dialog>
 <style>
 #dmin{background:#0c4a5b;color:#fff;width:min(420px,calc(100vw - 24px))}#dmin>div{padding:28px 22px;display:grid;gap:18px;justify-items:center;text-align:center}
@@ -341,8 +356,9 @@ function render(){
  const M=docs.get('medecin'),lien=M?.lien&&/^https:\/\//.test(M.lien)?M.lien:'';
  if(lien)$('fr').insertAdjacentHTML('beforebegin',`<p><a class="btn" href="${esc(lien)}" target="_blank" rel="noopener">Prendre rendez-vous en ligne</a></p>`);
  $('med').innerHTML='<h2>Mon médecin</h2>'+(M?`<p><strong style="font-size:18px">${esc(M.nom)}</strong>${M.spe?'<br>'+esc(M.spe):''}</p>${M.tel?`<p>Téléphone : <a href="tel:${esc(M.tel.replace(/[^+\d]/g,''))}">${esc(M.tel)}</a></p>`:''}${M.mail?`<p>E-mail : <a href="mailto:${esc(M.mail)}">${esc(M.mail)}</a></p>`:''}${M.adr?`<p>${esc(M.adr)}</p>`:''}${M.rem?`<p class="soft">${esc(M.rem)}</p>`:''}<div class="row" style="margin-top:14px"><button data-a="med">Modifier</button></div>`:'<p>Gardez ici le téléphone, l’adresse et le lien de prise de rendez-vous.</p><div class="row" style="margin-top:14px"><button class="main" data-a="med">Ajouter mon médecin</button></div>');
- const O=[...docs.values()].filter(d=>d.kind==='ord').sort((a,b)=>b.date.localeCompare(a.date));$('ordadd').hidden=!assets;
- $('ords').innerHTML=O.map(o=>`<article>${o.type==='application/pdf'?`<button class="vue" data-dl="${esc(o.id)}" aria-label="Ouvrir ${esc(o.titre)}">PDF</button>`:`<button class="vue" data-v="${esc(o.asset)}" aria-label="Agrandir ${esc(o.titre)}"><img src="${esc(local_.url(o.asset))}" alt=""></button>`}<div><strong>${esc(o.titre)}</strong><br><span class="soft small">${fmt(n(o.date),{day:'numeric',month:'long',year:'numeric'})}</span></div><div class="row">${downloads?`<button data-dl="${esc(o.id)}">Télécharger</button>`:''}${assets?`<button class="bad" data-od="${esc(o.id)}">Supprimer</button>`:''}</div></article>`).join('')||`<p>${assets?'Aucune ordonnance pour l’instant. Ajoutez une photo ou un PDF.':'L’ajout d’ordonnances n’est pas disponible dans cette vue.'}</p>`;
+ const CATS=[['ord','Ordonnances','Ajouter une ordonnance','Aucune ordonnance pour l’instant.'],['ana','Résultats d’analyses','Ajouter un résultat','Aucun résultat d’analyses pour l’instant.'],['car','Carnet de suivi','Ajouter le carnet','Ajoutez ici le livret fourni avec le traitement.']];
+ const O=[...docs.values()].filter(d=>d.kind==='ord').sort((a,b)=>b.date.localeCompare(a.date));
+ $('docs').innerHTML=CATS.map(([c,ttl,add,rien])=>{const L=O.filter(o=>(o.cat||'ord')===c);return`<div><div class="row" style="justify-content:space-between"><h2>${ttl}</h2>${assets&&!(c==='car'&&L.length)?`<button class="main" data-add="${c}">${add}</button>`:''}</div><div class="ords">${L.map(o=>`<article><button class="vue" data-v="${esc(o.id)}" aria-label="Ouvrir ${esc(o.titre)}">${o.type==='application/pdf'?'PDF':`<img src="${esc(local_.url(o.asset))}" alt="">`}</button><div><strong>${esc(o.titre)}</strong><br><span class="soft small">${o.pages?o.pages.length+' pages':fmt(n(o.date),{day:'numeric',month:'long',year:'numeric'})}</span></div><div class="row">${o.pages?'':`<button data-dl="${esc(o.id)}">Partager</button>`}<button class="bad" data-od="${esc(o.id)}">Supprimer</button></div></article>`).join('')||`<p>${rien}</p>`}</div></div>`}).join('');
  // flacons
  const carte=f=>{const l=left(t,f),e=limit(t,f),bad=e<now;return`<article class="${f.fin?'fin':''}"><div class="row" style="justify-content:space-between"><h3>${esc(f.nom)}${f.c?', '+esc(ir(f.c)):''}</h3><span class="small">${f.fin?'Terminé':bad?'<strong style="color:var(--red)">Périmé</strong>':f.ouv?'En cours':'En réserve'}</span></div><div class="jauge"><div style="width:${l/(utile(t,f)||1)*100}%"></div></div><p>Reste ${esc(num(l))} sur ${esc(qty(utile(t,f),t.unite))}${t.amor?' utilisables':''}</p><p class="soft small">${[f.ouv&&'Ouvert le '+fmt(n(f.ouv),{day:'numeric',month:'short',year:'numeric'}),e<1e9&&'À utiliser jusqu’au '+fmt(e,{day:'numeric',month:'short',year:'numeric'})].filter(Boolean).join('. ')||'Péremption non renseignée'}</p><div class="row"><button data-f="${esc(f.id)}">Modifier</button>${f.ouv&&!f.fin?`<button data-end="${esc(f.id)}">Flacon vide</button>`:''}</div></article>`};
  const ouverts=$('fl').querySelectorAll('details[open]'),op0=new Set([...ouverts].map(d=>d.dataset.g)),act=order(t),res=act.filter(f=>!f.ouv),finis=t.fl.filter(f=>f.fin).reverse();
@@ -487,47 +503,79 @@ $('fm').onsubmit=e=>{e.preventDefault();const m={kind:'med'};for(const k of MK)m
  if(m.lien){m.lien=/^https?:\/\//i.test(m.lien)?m.lien.replace(/^http:/i,'https:').replace(/^https:/i,'https:'):'https://'+m.lien;try{if(!new URL(m.lien).hostname.includes('.'))throw 0}catch{$('m-lien').setCustomValidity('Ce lien ne semble pas valide.');$('m-lien').reportValidity();return}}
  $('dm').close();save({medecin:m},'Médecin enregistré.')};
 $('m-sup').onclick=e=>{if(sure(e.target)){$('dm').close();save({medecin:undefined},'Médecin supprimé.')}};
-// Ordonnances
-const openO=()=>{$('fo').reset();$('o-date').value=iso(today());$('o-err').hidden=true;$('o-ok').disabled=false;$('o-ok').textContent='Ajouter';$('dord').showModal()};
-$('fo').onsubmit=async e=>{e.preventDefault();const f=$('o-file').files[0];if(!f||$('o-ok').disabled)return;const m={kind:'ord',date:$('o-date').value,titre:$('o-titre').value.trim(),cree:Date.now()};
- $('o-ok').disabled=true;$('o-ok').textContent='Envoi en cours…';$('o-err').hidden=true;
- try{const a=await assets.upload(f),id='ord_'+uid();put(id,{...m,id,asset:a.id,type:a.contentType});render();$('dord').close()}
- catch(x){console.error(x);$('o-err').textContent=x?.code==='too_large'?'Ce fichier est trop lourd (32 Mo au maximum).':x?.code==='unsupported_type'?'Format non accepté. Utilisez une photo JPEG ou PNG, ou un PDF.':x?.code==='quota_or_state'?'L’espace de stockage est plein.':'L’envoi a échoué. Réessayez dans un instant.';$('o-err').hidden=false}
+// Documents : ordonnances, résultats d'analyses, carnet
+const TITRES={ord:'Ordonnance',ana:'Résultats d’analyses',car:'Carnet de suivi'},EXT={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
+const fichiers=o=>o.pages||[o.asset],versBlob=F=>{const b=atob(F.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:F.type})};
+const openO=c=>{$('fo').reset();$('o-cat').value=c;$('o-titre').value=TITRES[c];$('o-date').value=iso(today());$('o-err').hidden=true;$('o-ok').disabled=false;$('o-ok').textContent='Ajouter';$('dord').showModal()};
+$('o-cat').onchange=e=>{if(Object.values(TITRES).includes($('o-titre').value))$('o-titre').value=TITRES[e.target.value]};
+$('fo').onsubmit=async e=>{e.preventDefault();const f=$('o-file').files[0];if(!f||$('o-ok').disabled)return;const id='ord_'+uid(),m={kind:'ord',id,cat:$('o-cat').value,date:$('o-date').value,titre:$('o-titre').value.trim(),cree:Date.now()},faits=[];
+ $('o-ok').disabled=true;$('o-ok').textContent='Ajout en cours…';$('o-err').hidden=true;
+ try{if(/\.json$/i.test(f.name)||f.type==='application/json'){let j;try{j=JSON.parse(await f.text())}catch{}
+   if(j?.app!=='livret'||!Array.isArray(j.pages)||!j.pages.length)throw{code:'livret'};
+   for(const[i,P]of j.pages.entries()){$('o-ok').textContent=`Page ${i+1} sur ${j.pages.length}…`;faits.push(await assets.upload(versBlob(P)))}
+   Object.assign(m,{asset:faits[0].id,type:faits[0].contentType,pages:faits.map(a=>a.id),sommaire:(j.sommaire||[]).filter(x=>typeof x?.[0]==='string'&&x[1]>=1&&x[1]<=faits.length).map(x=>({t:x[0],p:+x[1]}))})}
+  else{const a=await assets.upload(f);faits.push(a);Object.assign(m,{asset:a.id,type:a.contentType})}
+  put(id,m);render();$('dord').close()}
+ catch(x){console.error(x);for(const a of faits)assets.delete(a.id).catch(()=>{});$('o-err').textContent=x?.code==='livret'?'Ce fichier .json n’est pas un livret.':x?.code==='too_large'?'Ce fichier est trop lourd (32 Mo au maximum).':x?.code==='unsupported_type'?'Format non accepté. Utilisez une photo JPEG ou PNG, ou un PDF.':x?.code==='quota_or_state'?'Il n’y a plus assez de place sur l’appareil.':'L’ajout a échoué. Réessayez.';$('o-err').hidden=false}
  $('o-ok').disabled=false;$('o-ok').textContent='Ajouter'};
-const EXT={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const blob=async id=>local_.blob(id);
-async function dl(id){const o=docs.get(id);try{const b=await blob(o.asset);await downloads.save({filename:`ordonnance-${o.date}.${EXT[o.type]||'pdf'}`,data:b})}catch(e){if(e?.code!=='declined')note('Cette ordonnance n’a pas pu être téléchargée. Réessayez.')}}
-async function od(b){if(!sure(b))return;const id=b.dataset.od,o=docs.get(id);put(id,undefined);render();try{await assets.delete(o.asset)}catch(e){console.warn(e)}}
+async function dl(id){const o=docs.get(id);try{const b=await blob(o.asset);await downloads.save({filename:`${{ord:'ordonnance',ana:'analyses',car:'carnet'}[o.cat||'ord']||'document'}-${o.date}.${EXT[o.type]||'pdf'}`,data:b})}catch(e){if(e?.code!=='declined')note('Ce document n’a pas pu être partagé. Réessayez.')}}
+async function od(b){if(!sure(b))return;const id=b.dataset.od,o=docs.get(id);put(id,undefined);render();for(const a of fichiers(o))try{await assets.delete(a)}catch(e){console.warn(e)}}
+// Lecteur : photos, livrets et PDF, page par page, sans quitter l'application
+let V=null;
+async function lire(id){const o=docs.get(id),moi=V={id,n:1,nb:1,urls:[],pdf:null};
+ $('v-t').textContent=o.titre;$('v-p').innerHTML='<p style="margin:auto;padding:20px">Ouverture…</p>';$('v-p').classList.remove('zoom');$('v-z').setAttribute('aria-pressed','false');$('v-s').hidden=true;$('v-n').textContent='';if(!$('dv').open)$('dv').showModal();
+ try{if(o.type==='application/pdf'){const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href;
+   moi.pdf=await L.getDocument({data:new Uint8Array(await(await blob(o.asset)).arrayBuffer()),isEvalSupported:false}).promise;moi.nb=moi.pdf.numPages}
+  else moi.nb=fichiers(o).length}
+ catch(e){console.error(e);if(V===moi)$('v-p').innerHTML=`<p style="margin:auto;padding:20px">${e?.name==='PasswordException'?'Ce PDF est protégé par un mot de passe.':'Ce document ne peut pas être affiché ici.'} Utilisez « Partager » pour l’ouvrir dans une autre application.</p>`;return}
+ if(V!==moi)return moi.pdf?.destroy();
+ $('v-p').innerHTML=Array.from({length:moi.nb},(_,i)=>`<div class="pg"><img alt="Page ${i+1}"></div>`).join('');
+ $('v-s').hidden=!o.sommaire?.length;$('v-s').innerHTML='<option value="">Sommaire</option>'+(o.sommaire||[]).map(x=>`<option value="${+x.p}">${esc(x.t)}</option>`).join('');
+ let k=1;try{k=Math.min(moi.nb,+localStorage.getItem('page-'+id)||1)}catch{}aller(k,true);page()}
+async function charge(i){const moi=V,g=$('v-p').children[i-1]?.querySelector('img');if(!g||g.dataset.ok)return;g.dataset.ok=1;const o=docs.get(moi.id);
+ if(!moi.pdf){g.src=local_.url(fichiers(o)[i-1]);return}
+ try{const p=await moi.pdf.getPage(i),v=p.getViewport({scale:1}),w=p.getViewport({scale:Math.min(1700/v.width,2400/v.height)}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;await p.render({canvasContext:c.getContext('2d'),viewport:w}).promise;
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));c.width=c.height=0;const u=URL.createObjectURL(b);if(V!==moi)return URL.revokeObjectURL(u);moi.urls.push(u);g.src=u}catch(e){console.warn(e);g.alt='Page '+i+' illisible'}}
+const aller=(k,vite)=>{const P=$('v-p');P.scrollTo({left:(k-1)*P.clientWidth,behavior:vite||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
+function page(){if(!V)return;const P=$('v-p');V.n=Math.min(V.nb,Math.max(1,Math.round(P.scrollLeft/(P.clientWidth||1))+1));$('v-n').textContent=V.n+' / '+V.nb;$('v-a').disabled=V.n===1;$('v-b').disabled=V.n===V.nb;for(const i of[V.n,V.n+1,V.n-1])charge(i);
+ if(V.nb>1)try{localStorage.setItem('page-'+V.id,V.n)}catch{}}
+$('v-p').onscroll=()=>{if(V&&$('v-p').querySelector('.pg'))page()};
+$('v-a').onclick=()=>aller(V.n-1);$('v-b').onclick=()=>aller(V.n+1);
+$('v-s').onchange=e=>{const k=+e.target.value;e.target.value='';if(k)aller(k,true)};
+const zoom=()=>{const z=$('v-p').classList.toggle('zoom');$('v-z').setAttribute('aria-pressed',z)};$('v-z').onclick=zoom;$('v-p').ondblclick=zoom;
+$('dv').addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||!V)return;if(e.key==='ArrowRight'){e.preventDefault();aller(V.n+1)}if(e.key==='ArrowLeft'){e.preventDefault();aller(V.n-1)}});
+addEventListener('resize',()=>{if(V&&$('dv').open)aller(V.n,true)});
+$('dv').onclose=()=>{const v=V;V=null;$('v-p').innerHTML='';v?.urls.forEach(u=>URL.revokeObjectURL(u));v?.pdf?.destroy()};
 // Sauvegarde
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
 async function exporter(){const B=$('b-exp');B.disabled=true;B.textContent='Préparation…';let perdu=0;
  try{const D={},F={};for(const[k,v]of docs)if(k!=='reglages')D[k]=v;
-  for(const o of Object.values(D))if(o.kind==='ord')try{F[o.asset]={type:o.type,b64:await b64(await blob(o.asset))}}catch{perdu++}
+  for(const o of Object.values(D))if(o.kind==='ord')for(const a of fichiers(o))try{const x=await blob(a);F[a]={type:x.type,b64:await b64(x)}}catch{perdu++}
   await downloads.save({filename:`desensibilisation-${iso(today())}.json`,data:JSON.stringify({app:'suivi-desensibilisation',version:1,date:iso(today()),docs:D,fichiers:F})});
-  if(perdu)note(`Sauvegarde téléchargée, mais ${perdu} ordonnance(s) n’ont pas pu y être incluses.`);else put('reglages',{kind:'reg',sauv:iso(today())})}
+  if(perdu)note(`Sauvegarde téléchargée, mais ${perdu} fichier(s) n’ont pas pu y être inclus.`);else put('reglages',{kind:'reg',sauv:iso(today())})}
  catch(e){if(e?.code!=='declined')note('La sauvegarde n’a pas pu être téléchargée. Réessayez, ou ouvrez la page dans un navigateur.')}
  B.disabled=false;B.textContent='Télécharger une sauvegarde';render()}
 let lu=null;
 const DATE=/^\d{4}-\d\d-\d\d$/,ID=/^[\w-]{1,60}$/;
 const valide=(k,d)=>ID.test(k)&&d&&({trt:()=>d.id===k&&DATE.test(d.debut)&&DATE.test(d.suivi)&&d.tous>=1&&Array.isArray(d.fl)&&d.fl.every(f=>typeof f.nom==='string'&&f.cap>0)&&Array.isArray(d.pal)&&d.pal.length&&d.pal.every(p=>p.dose>0),
- mois:()=>ID.test(d.tid)&&/^\d{4}-\d\d$/.test(d.mois)&&k===d.tid+'_'+d.mois&&Object.entries(d.days).every(([j,r])=>/^\d\d$/.test(j)&&['pris','non'].includes(r.s)&&typeof r.dose==='number'),med:()=>typeof d.nom==='string',ord:()=>d.id===k&&DATE.test(d.date)&&ID.test(d.asset)})[d.kind]?.();
+ mois:()=>ID.test(d.tid)&&/^\d{4}-\d\d$/.test(d.mois)&&k===d.tid+'_'+d.mois&&Object.entries(d.days).every(([j,r])=>/^\d\d$/.test(j)&&['pris','non'].includes(r.s)&&typeof r.dose==='number'),med:()=>typeof d.nom==='string',ord:()=>d.id===k&&DATE.test(d.date)&&ID.test(d.asset)&&typeof d.titre==='string'&&(!d.pages||Array.isArray(d.pages)&&d.pages.length&&d.pages.every(x=>ID.test(x)))&&(!d.sommaire||Array.isArray(d.sommaire)&&d.sommaire.every(x=>typeof x.t==='string'&&x.p>=1))})[d.kind]?.();
 $('b-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='suivi-desensibilisation'||!Object.entries(j.docs).every(([k,d])=>valide(k,d)))throw 0;lu=j;
   const v=Object.values(j.docs),c=v.filter(d=>d.kind==='mois').reduce((s,m)=>s+Object.keys(m.days).length,0);
-  $('r-txt').textContent=`${f.name} : ${c} prises, ${v.filter(d=>d.kind==='trt').reduce((s,t)=>s+t.fl.length,0)} flacons, ${v.filter(d=>d.kind==='ord').length} ordonnance(s).`;$('dr').showModal()}
+  $('r-txt').textContent=`${f.name} : ${c} prises, ${v.filter(d=>d.kind==='trt').reduce((s,t)=>s+t.fl.length,0)} flacons, ${v.filter(d=>d.kind==='ord').length} document(s).`;$('dr').showModal()}
  catch{note('Ce fichier n’est pas une sauvegarde de cette application. Rien n’a été modifié.')}};
 $('fr2').onsubmit=async e=>{e.preventDefault();const B=$('r-ok');if(B.disabled)return;B.disabled=true;let perdu=0;const ch={};
  for(const k of docs.keys())if(k!=='reglages')ch[k]=undefined;
  const la=new Set(assets?(await assets.list().catch(()=>({assets:[]}))).assets.map(a=>a.id):[]);
- for(const[k,d]of Object.entries(lu.docs)){let v=d;if(d.kind==='ord'&&!la.has(d.asset)){const F=lu.fichiers?.[d.asset];
-   try{const bin=atob(F.b64),a=await assets.upload(new Blob([Uint8Array.from(bin,c=>c.charCodeAt(0))],{type:F.type}));v={...d,asset:a.id}}catch{perdu++;continue}}ch[k]=v}
- B.disabled=false;$('dr').close();mo=null;save(ch,'Sauvegarde restaurée.');if(perdu)note(`${perdu} ordonnance(s) n’ont pas pu être restaurées.`)};
+ for(const[k,d]of Object.entries(lu.docs)){let v=d;if(d.kind==='ord'){try{const nv=[];for(const a of fichiers(d))nv.push(la.has(a)?a:(await assets.upload(versBlob(lu.fichiers[a]))).id);v={...d,asset:nv[0],...(d.pages&&{pages:nv})}}catch{perdu++;continue}}ch[k]=v}
+ B.disabled=false;$('dr').close();mo=null;save(ch,'Sauvegarde restaurée.');if(perdu)note(`${perdu} document(s) n’ont pas pu être restaurés.`)};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
  if(s.o){onglet=s.o;render();scrollTo(0,0);return}if(s.fi){filtre=s.fi;$('histo').innerHTML='';render();return}
- if('close'in s)b.closest('dialog').close();else if(s.t){cur=s.t;render()}else if(s.d)openJ(+s.d,s.spl);else if(s.f)openF(s.f);else if(s.dl)dl(s.dl);else if(s.od)od(b);else if(s.v){$('v-img').src=local_.url(s.v);$('dv').showModal()}
+ if('close'in s)b.closest('dialog').close();else if(s.t){cur=s.t;render()}else if(s.d)openJ(+s.d,s.spl);else if(s.f)openF(s.f);else if(s.dl)dl(s.dl);else if(s.od)od(b);else if(s.v)lire(s.v);else if(s.add)openO(s.add)
  else if(s.end){const t=tr();save({[t.id]:{...t,fl:t.fl.map(f=>f.id===s.end?{...f,fin:iso(today())}:f)}},'Flacon terminé.')}
- else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,heures,med:openM,addord:openO,exporter,choisir:()=>$('b-file').click()})[s.a]()});
+ else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,heures,med:openM,exporter,choisir:()=>$('b-file').click()})[s.a]()});
 document.addEventListener('submit',e=>{if(e.target.id!=='fr')return;e.preventDefault();const t=tr();save({[t.id]:{...t,rdv:$('r-date').value}},$('r-date').value?'Rendez-vous noté.':'Rendez-vous retiré.')});
 const shift=k=>{const d=new Date(mo*864e5);mo=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+k,1)/864e5;render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('auj').onclick=()=>{mo=null;render()};

@@ -126,6 +126,7 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{font-weight:80
 <fieldset id="t-stock"><legend>Flacons disponibles</legend><div id="stk" style="display:grid;gap:14px"></div>
 <small>Comptez aussi les flacons déjà utilisés ou entamés : vous préciserez ensuite leurs dates. Le contenu, en nombre d’unités par flacon, figure sur la notice ou se demande au pharmacien.</small></fieldset>
 <label><span>Amorçage à l’ouverture, en <span class="u"></span> par flacon</span><input id="t-amor" type="number" min="0" step="any" value="0" required><small>Déduit automatiquement du contenu de chaque flacon.</small></label>
+<label>Minuteur après la prise, en minutes<input id="t-minut" type="number" min="0" max="30" step="0.5" value="2" required><small>Temps pendant lequel garder la dose sous la langue. 0 pour ne pas utiliser de minuteur.</small></label>
 <label>Conservation après ouverture, en jours (facultatif)<input id="t-cons" type="number" min="1" max="999"><small>Selon la notice de votre produit.</small></label>
 <fieldset><legend>Délais pour le renouvellement</legend><div class="g3">
 <label>Obtenir un RDV (jours)<input id="t-drdv" type="number" min="0" max="365" value="30" required></label>
@@ -173,6 +174,14 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{font-weight:80
 <div class="row"><button class="main" id="o-ok">Ajouter</button><button type="button" data-close>Annuler</button></div></form></dialog>
 <dialog id="dv" aria-label="Ordonnance" style="width:min(960px,calc(100vw - 24px))"><div style="padding:14px;display:grid;gap:12px"><div><button type="button" data-close>Fermer</button></div><img id="v-img" alt="Ordonnance" style="width:100%"></div></dialog>
 <dialog id="dr" aria-labelledby="drh"><form id="fr2"><h2 id="drh">Restaurer cette sauvegarde ?</h2><p id="r-txt"></p><p>Elle remplacera toutes les données actuelles de l’application.</p><div class="row"><button class="main" id="r-ok">Remplacer mes données</button><button type="button" data-close>Annuler</button></div></form></dialog>
+<style>
+#dmin{background:#0c4a5b;color:#fff;width:min(420px,calc(100vw - 24px))}#dmin>div{padding:28px 22px;display:grid;gap:18px;justify-items:center;text-align:center}
+#dmin svg{width:min(260px,64vw)}#dmin .t{font-size:52px;font-weight:800;font-variant-numeric:tabular-nums}
+#dmin h2{font-size:26px}#dmin.fini{background:#ffcf33;color:#10262d}#dmin button{border-color:currentColor}
+</style>
+<dialog id="dmin" aria-labelledby="minh"><div><h2 id="minh" role="status"></h2>
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="14"/><circle id="min-arc" cx="100" cy="100" r="88" fill="none" stroke="#ffcf33" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="100" transform="rotate(-90 100 100)"/><text id="min-t" class="t" x="100" y="118" text-anchor="middle" fill="currentColor"></text></svg>
+<p id="min-p" class="small"></p><div class="row" style="justify-content:center"><button id="min-re">Recommencer</button><button id="min-x">Arrêter</button></div></div></dialog>
 <div id="toast" role="status" hidden><span></span><button>Annuler</button></div>
 
 <script>
@@ -272,7 +281,7 @@ function render(){
  const p=plan(t),D=dates(t,p),r=rec(t,now),is=due(t,now),x=dose(t,now),mine=order(t).filter(f=>(f.c||'')===conc(t,now)),f=mine[0];
  let nx=now+1;while(nx<now+400&&!due(t,nx))nx++;const hasNext=due(t,nx),fin=t.fin&&now>n(t.fin);
  const head=r?.s==='pris'?'Prise effectuée':r?'Prise non effectuée':is?dq(t,now):fin?'Traitement terminé':'Pas de prise aujourd’hui';
- $('hero').innerHTML=`<div><p>${esc(t.nom)}, ${fmt(now,{weekday:'long',day:'numeric',month:'long'})}</p><h2>${esc(head)}</h2><p>${r?.s==='pris'?esc(qty(r.dose,t.unite)+(r.c?' à '+ir(r.c):''))+' aujourd’hui. ':is&&!r?'À prendre aujourd’hui, vers '+esc(t.heure)+'. ':''}${(r||!is)&&hasNext?'Prochaine prise : '+fmt(nx,{weekday:'long',day:'numeric',month:'long'})+', '+esc(dq(t,nx))+'.':''}</p><div class="row">${is&&!r?`<button class="go" data-a="take">J’ai pris ma dose</button><button data-d="${now}" data-spl="1">Flacon fini pendant la prise</button><button data-d="${now}">Autre cas</button>`:`<button data-d="${now}">${r?'Modifier ou ajouter une note':'Noter une prise'}</button>`}</div></div><div>${bottle(f?left(t,f)/(utile(t,f)||1):0)}<p class="small" style="text-align:center;margin-top:6px">${f?esc(f.nom)+(f.c?', '+esc(ir(f.c)):'')+'<br>'+esc(qty(left(t,f),t.unite)):'Aucun flacon'}</p></div>`;
+ $('hero').innerHTML=`<div><p>${esc(t.nom)}, ${fmt(now,{weekday:'long',day:'numeric',month:'long'})}</p><h2>${esc(head)}</h2><p>${r?.s==='pris'?esc(qty(r.dose,t.unite)+(r.c?' à '+ir(r.c):''))+' aujourd’hui. ':is&&!r?'À prendre aujourd’hui, vers '+esc(t.heure)+'. ':''}${(r||!is)&&hasNext?'Prochaine prise : '+fmt(nx,{weekday:'long',day:'numeric',month:'long'})+', '+esc(dq(t,nx))+'.':''}</p><div class="row">${is&&!r?`<button class="go" data-a="take">J’ai pris ma dose</button><button data-d="${now}" data-spl="1">Flacon fini pendant la prise</button><button data-d="${now}">Autre cas</button>`:`<button data-d="${now}">${r?'Modifier ou ajouter une note':'Noter une prise'}</button>${r?.s==='pris'?'<button data-a="minut">Minuteur</button>':''}`}</div></div><div>${bottle(f?left(t,f)/(utile(t,f)||1):0)}<p class="small" style="text-align:center;margin-top:6px">${f?esc(f.nom)+(f.c?', '+esc(ir(f.c)):'')+'<br>'+esc(qty(left(t,f),t.unite)):'Aucun flacon'}</p></div>`;
  // interruption
  let miss=0;for(let d=now-1;d>=Math.max(n(t.suivi),n(t.debut));d--)if(due(t,d)){if(rec(t,d)?.s==='pris')break;miss++}
  if(!local)note(miss>=2?`${miss} prises d’affilée non effectuées ou non renseignées. Si vous avez vraiment interrompu le traitement, demandez à votre allergologue comment reprendre.`:'');
@@ -325,8 +334,8 @@ let S={};const stk=()=>{const cs=[...new Set(readP().map(p=>p.c))];
 $('stk').oninput=e=>{const g=e.target.closest('[data-c]'),[a,b,c]=g.querySelectorAll('input');S[g.dataset.c]={nb:a.value,cap:b.value,exp:c.value};b.required=+a.value>0};
 $('pals').onchange=e=>{if(e.target.id.startsWith('p-c'))stk()};
 const arm=(b,txt)=>{b.dataset.txt=txt;b.textContent=txt;delete b.dataset.ok},sure=b=>b.dataset.ok?true:(b.dataset.ok=1,b.textContent='Confirmer la suppression',false);
-function openT(t){edit=t?.id||null;const v={nom:'',unite:'pression',heure:'08:00',debut:iso(today()),tous:1,fin:'',cons:'',drdv:30,dliv:21,marge:7,amor:0,...t};
- for(const k of['nom','unite','heure','debut','tous','fin','cons','amor','drdv','dliv','marge'])$('t-'+k).value=v[k]??'';
+function openT(t){edit=t?.id||null;const v={nom:'',unite:'pression',heure:'08:00',debut:iso(today()),tous:1,fin:'',cons:'',drdv:30,dliv:21,marge:7,amor:0,minut:2,...t};
+ for(const k of['nom','unite','heure','debut','tous','fin','cons','amor','minut','drdv','dliv','marge'])$('t-'+k).value=v[k]??'';
  $('dth').textContent=t?'Modifier le traitement':'Nouveau traitement';$('t-stock').hidden=$('t-stock').disabled=!!t;S={};$('t-sup').hidden=!t;arm($('t-sup'),'Supprimer le traitement');
  pals(t?t.pal:[{dose:'',c:'',j:''}]);units(v.unite);$('dt').showModal()}
 $('t-unite').onchange=e=>units(e.target.value);
@@ -335,7 +344,7 @@ $('pals').onclick=e=>{const i=e.target.dataset.p;if(i!==undefined)pals(readP().f
 const mk=(nb,cap,exp,from,c='')=>Array.from({length:nb},(_,i)=>({id:uid()+i,nom:'Flacon '+(from+i+1),c,cap,exp,ouv:'',fin:'',moins:0}));
 $('ft').onsubmit=e=>{e.preventDefault();const g=k=>$('t-'+k).value,o=edit&&docs.get(edit),id=edit||uid();
  if(g('fin')&&g('fin')<g('debut')){$('t-fin').setCustomValidity('La fin doit être après le début.');$('t-fin').reportValidity();return}
- const t={kind:'trt',id,cree:o?.cree||Date.now(),suivi:o?.suivi||(g('debut')>iso(today())?g('debut'):iso(today())),rdv:o?.rdv||'',nom:g('nom').trim(),unite:g('unite'),heure:g('heure'),debut:g('debut'),tous:+g('tous'),fin:g('fin'),cons:+g('cons')||null,amor:+g('amor'),drdv:+g('drdv'),dliv:+g('dliv'),marge:+g('marge'),
+ const t={kind:'trt',id,cree:o?.cree||Date.now(),suivi:o?.suivi||(g('debut')>iso(today())?g('debut'):iso(today())),rdv:o?.rdv||'',nom:g('nom').trim(),unite:g('unite'),heure:g('heure'),debut:g('debut'),tous:+g('tous'),fin:g('fin'),cons:+g('cons')||null,amor:+g('amor'),minut:+g('minut'),drdv:+g('drdv'),dliv:+g('dliv'),marge:+g('marge'),
   pal:readP().map(p=>({dose:+p.dose,c:p.c,j:+p.j||null})),fl:o?.fl||[]};
  if(o){const now=concs(t);t.fl=o.fl.map(f=>{const i=o.pal.findIndex(p=>(p.c||'')===(f.c||''));return now.includes(f.c||'')||!t.pal[i]?f:{...f,c:t.pal[i].c}})} // concentration corrigée : les flacons suivent
  else for(const d of $('stk').querySelectorAll('[data-c]')){const[a,b,e]=d.querySelectorAll('input');t.fl.push(...mk(+a.value,+b.value,e.value,t.fl.length,d.dataset.c))}
@@ -359,7 +368,7 @@ const det=()=>{const t=tr(),ok=$('j-pris').checked,sp=ok&&$('j-split').checked,c
  $('j-reste').textContent=$('j-q1').value&&q>0?'Reste à prendre avec le nouveau flacon : '+qty(q,t.unite)+'.':'';
  $('j-alerte').hidden=!bad;if(bad)$('j-alerte').textContent=`${bad.nom} est à ${ir(bad.c)||'une concentration non précisée'}, alors que la posologie de ce jour prévoit ${ir(c)||'une autre concentration'}. Vérifiez l’étiquette.`};
 for(const i of['j-split','j-q1','j-dose','j-fl2'])$(i).oninput=det;$('j-fl').onchange=$('j-pris').onchange=$('j-non').onchange=det;
-$('fj').onsubmit=e=>{e.preventDefault();const t=tr(),ok=$('j-pris').checked,f=ok&&t.fl.find(f=>f.id===$('j-fl').value)||null;
+$('fj').onsubmit=e=>{e.preventDefault();const t=tr(),ok=$('j-pris').checked,lance=ok&&sel===today()&&rec(t,sel)?.s!=='pris'&&$('j-split').checked,f=ok&&t.fl.find(f=>f.id===$('j-fl').value)||null;
  let parts,t2,fin=f;
  if(ok&&$('j-split').checked){const q=+$('j-q1').value,g=t.fl.find(x=>x.id===$('j-fl2').value),day=iso(sel),err=(i,m)=>{$(i).setCustomValidity(m);$(i).reportValidity()};
   if(!f||!g||f===g)return err('j-fl2',!f?'Choisissez d’abord le flacon terminé.':'Choisissez un autre flacon.');
@@ -367,7 +376,7 @@ $('fj').onsubmit=e=>{e.preventDefault();const t=tr(),ok=$('j-pris').checked,f=ok
   parts=[{fl:f.id,dose:q},{fl:g.id,dose:+$('j-dose').value-q}];fin=g;
   t2={...t,fl:t.fl.map(x=>x===f?{...x,ouv:x.ouv||day,fin:day}:x===g?{...x,ouv:x.ouv||day}:x)}}
  else t2=openFl(t,f,sel);$('dj').close();
- save({...withDay(t,sel,{s:ok?'pris':'non',dose:ok?+$('j-dose').value:0,c:f?f.c||'':conc(t,sel),fl:fin?.id||null,...(parts&&{parts}),note:$('j-note').value.trim()}),...(t2!==t&&{[t.id]:t2})},'Jour enregistré.')};
+ save({...withDay(t,sel,{s:ok?'pris':'non',dose:ok?+$('j-dose').value:0,c:f?f.c||'':conc(t,sel),fl:fin?.id||null,...(parts&&{parts}),note:$('j-note').value.trim()}),...(t2!==t&&{[t.id]:t2})},lance?'Prise notée.':'Jour enregistré.');if(lance)minuteur(t.minut??2)};
 $('j-eff').onclick=()=>{$('dj').close();save(withDay(tr(),sel,null),'Jour effacé.')};
 
 function openF(id){const t=tr(),f=t.fl.find(f=>f.id===id);fsel=f?.id||null;units(t.unite);$('dfh').textContent=f?'Modifier le flacon':'Ajouter des flacons';
@@ -399,6 +408,22 @@ $('fh').onsubmit=e=>{e.preventDefault();const t=tr(),a=n($('h-du').value),b=n($(
   mois[id].days[k]={s:'pris',dose:x,c,fl:f?.id||null,note:''};nb++}
  const suivi=n(t.suivi)<a?t.suivi:iso(a);$('dh').close();
  save({...mois,[t.id]:{...t,suivi,fl:fl.map(({r,...f})=>f)}},`${nb} prise${nb>1?'s':''} ajoutée${nb>1?'s':''}.${sans?` ${sans} sans flacon correspondant.`:''}`)};
+
+// Minuteur : calculé sur l'heure de fin, il reste juste même si l'écran s'est éteint
+let mfin=0,mdur=0,mtic=0,actx=null,veille=null;
+const eveil=async()=>{try{veille=await navigator.wakeLock?.request('screen')}catch{}};
+const sonner=()=>{try{actx?.resume?.();const t0=actx.currentTime+.05;for(let i=0;i<6;i++){const o=actx.createOscillator(),g=actx.createGain(),a=t0+i*.45;o.frequency.value=i%2?1047:784;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.5,a+.03);g.gain.exponentialRampToValueAtTime(.001,a+.4);o.connect(g).connect(actx.destination);o.start(a);o.stop(a+.42)}}catch{}try{navigator.vibrate?.([300,150,300,150,300])}catch{}};
+function minuteur(min,fin){if(!(min>0))return;try{actx??=new(window.AudioContext||window.webkitAudioContext);actx.resume()}catch{}
+ mdur=min*6e4;mfin=fin||Date.now()+mdur;try{localStorage.setItem('minuteur',JSON.stringify([mfin,min]))}catch{}
+ $('dmin').classList.remove('fini');$('minh').textContent='Gardez la dose sous la langue';$('min-p').textContent='Laissez l’application ouverte pour entendre le signal.';$('min-x').textContent='Arrêter';
+ if(!$('dmin').open)$('dmin').showModal();eveil();clearInterval(mtic);mtic=setInterval(tic,200);tic()}
+function tic(){const r=Math.max(0,mfin-Date.now()),x=Math.ceil(r/1000);$('min-t').textContent=Math.floor(x/60)+':'+String(x%60).padStart(2,0);$('min-arc').style.strokeDashoffset=100-r/mdur*100;
+ if(!r){clearInterval(mtic);oubli();$('dmin').classList.add('fini');$('minh').textContent='C’est bon, vous pouvez avaler';$('min-p').textContent='';$('min-x').textContent='Terminé';sonner()}}
+const oubli=()=>{try{localStorage.removeItem('minuteur')}catch{}veille?.release?.().catch(()=>{});veille=null};
+$('min-re').onclick=()=>minuteur(mdur/6e4);$('min-x').onclick=()=>$('dmin').close();
+$('dmin').onclose=()=>{clearInterval(mtic);oubli();if(undo&&$('toast').firstChild.textContent.startsWith('Prise notée')){$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,8000)}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('dmin').open&&mfin>Date.now()){eveil();actx?.resume?.()}});
+try{const[f,m]=JSON.parse(localStorage.getItem('minuteur'))||[];if(f>Date.now())minuteur(m,f);else oubli()}catch{}
 
 async function ics(){const t=tr(),D=dates(t,plan(t)),s=x=>x.replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n'),c=d=>iso(d).replace(/-/g,''),st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
  let d=today();while(!due(t,d)&&d<today()+400)d++;
@@ -457,7 +482,7 @@ $('fr2').onsubmit=async e=>{e.preventDefault();const B=$('r-ok');if(B.disabled)r
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
  if('close'in s)b.closest('dialog').close();else if(s.t){cur=s.t;render()}else if(s.d)openJ(+s.d,s.spl);else if(s.f)openF(s.f);else if(s.dl)dl(s.dl);else if(s.od)od(b);else if(s.v){$('v-img').src=local_.url(s.v);$('dv').showModal()}
  else if(s.end){const t=tr();save({[t.id]:{...t,fl:t.fl.map(f=>f.id===s.end?{...f,fin:iso(today())}:f)}},'Flacon terminé.')}
- else if(s.a)({take:()=>take(today()),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,med:openM,addord:openO,exporter,choisir:()=>$('b-file').click()})[s.a]()});
+ else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,med:openM,addord:openO,exporter,choisir:()=>$('b-file').click()})[s.a]()});
 document.addEventListener('submit',e=>{if(e.target.id!=='fr')return;e.preventDefault();const t=tr();save({[t.id]:{...t,rdv:$('r-date').value}},$('r-date').value?'Rendez-vous noté.':'Rendez-vous retiré.')});
 const shift=k=>{const d=new Date(mo*864e5);mo=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+k,1)/864e5;render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('auj').onclick=()=>{mo=null;render()};

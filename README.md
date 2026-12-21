@@ -16,6 +16,6 @@ Application installable sur téléphone. Les données restent dans le navigateur
 Ouvrez l'icône, puis Sauvegarde > Restaurer une sauvegarde pour reprendre vos données.
 
 ## Modifier l'application
-Après une modification, changez `suivi-v1` en `suivi-v2` dans `sw.js`. La nouvelle version apparaît à la deuxième ouverture.
+Après une modification, augmentez le numéro de version `suivi-v2` dans `sw.js`. La nouvelle version apparaît à la deuxième ouverture.
 
 Police Figtree sous licence SIL Open Font License 1.1.

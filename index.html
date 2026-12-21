@@ -81,13 +81,14 @@ button:disabled{opacity:.5;cursor:default}
 </style>
 <section class="band" id="stock" data-p="flacons"><div class="in"><div class="row" style="justify-content:space-between"><h2>Flacons</h2><button class="main" data-a="addfl">Ajouter des flacons</button></div><div id="fl"></div></div></section>
 <style>
+#p-sec .opt,#p-doc .opt{min-height:40px}
 #histo summary{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:52px;font-weight:800;font-size:18px;cursor:pointer;border-top:1px solid var(--line)}
 #histo summary span{font-weight:500;font-size:14px;color:var(--soft)}#histo summary b::first-letter{text-transform:uppercase}
 #histo button.l{display:grid;grid-template-columns:6.2em 3.6em minmax(0,1fr);gap:2px 10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:11px 0;font-weight:400}
 #histo .l b{font-weight:600}#histo .l em{font-style:normal;grid-column:1/-1;background:var(--tint);border-radius:8px;padding:8px 10px;margin-top:4px;overflow-wrap:anywhere}
 #filtre{margin:16px 0}#filtre button[aria-pressed=true]{background:var(--teal);color:var(--on);border-color:transparent}
 </style>
-<section class="band" data-p="historique"><div class="in"><div class="row" id="filtre" role="group" aria-label="Filtrer l’historique"><button data-fi="tout">Tout</button><button data-fi="note">Avec note</button><button data-fi="non">Non prises</button></div><p id="h-man" style="margin-bottom:16px" hidden><button data-a="heures"></button></p><div id="histo"></div><div class="row" style="margin-top:20px"><button id="hist" data-a="hist">Reprendre les prises passées</button></div></div></section>
+<section class="band" data-p="historique"><div class="in"><div class="row" id="filtre" role="group" aria-label="Filtrer l’historique"><button data-fi="tout">Tout</button><button data-fi="note">Avec note</button><button data-fi="non">Non prises</button></div><p id="h-man" style="margin-bottom:16px" hidden><button data-a="heures"></button></p><div id="histo"></div><div class="row" style="margin-top:20px"><button class="main" data-a="rdv">Exporter en PDF</button><button id="hist" data-a="hist">Reprendre les prises passées</button></div></div></section>
 <style>
 #soin{background:var(--tint)}#soin .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:clamp(28px,4vw,56px)}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:10px;background:var(--teal);color:var(--on);font-weight:600;text-decoration:none}
@@ -209,6 +210,17 @@ fieldset{border:0;padding:0;margin:0;display:grid;gap:10px}legend{font-weight:80
 <dialog id="dv" aria-labelledby="v-t"><div><div class="b"><span id="v-t"></span><button type="button" data-close>Fermer</button></div>
 <div id="v-p" tabindex="0"></div>
 <div class="b"><button id="v-a" aria-label="Page précédente">←</button><select id="v-s" aria-label="Sommaire"></select><span id="v-n" role="status"></span><button id="v-z" aria-pressed="false">Zoom</button><button id="v-b" aria-label="Page suivante">→</button></div></div></dialog>
+<dialog id="dp" aria-labelledby="dph"><form id="fp"><h2 id="dph">Préparer un rendez-vous</h2><p>Créez un PDF à montrer ou à envoyer à votre médecin.</p>
+<label>Période<select id="p-per"><option value="30">30 derniers jours</option><option value="90">3 derniers mois</option><option value="180">6 derniers mois</option><option value="365">12 derniers mois</option><option value="tout">Depuis le début</option><option value="libre">Dates au choix</option></select></label>
+<div class="g2" id="p-dates"><label>Du<input id="p-du" type="date" required></label><label>Au<input id="p-au" type="date" required></label></div>
+<fieldset id="p-sec"><legend>Éléments à inclure</legend></fieldset>
+<fieldset id="p-doc"><legend>Documents à joindre</legend><div id="p-docs"></div></fieldset>
+<label>Mes questions (facultatif)<textarea id="p-q" rows="3" maxlength="2000" placeholder="Ce que vous voulez demander au médecin"></textarea></label>
+<label>Nom à afficher (facultatif)<input id="p-nom" maxlength="80" autocomplete="off"></label>
+<p id="p-err" role="alert" style="color:var(--red);font-weight:600" hidden></p>
+<div class="row" id="p-go"><button class="main" id="p-ok">Créer le PDF</button><button type="button" data-close>Fermer</button></div>
+<div id="p-pret" hidden><p id="p-txt" role="status" style="font-weight:600;margin-bottom:10px"></p><div class="row"><button type="button" class="main" id="p-part">Partager ou enregistrer</button><button type="button" id="p-voir">Voir</button></div></div>
+</form></dialog>
 <dialog id="dr" aria-labelledby="drh"><form id="fr2"><h2 id="drh">Restaurer cette sauvegarde ?</h2><p id="r-txt"></p><p>Elle remplacera toutes les données actuelles de l’application.</p><div class="row"><button class="main" id="r-ok">Remplacer mes données</button><button type="button" data-close>Annuler</button></div></form></dialog>
 <style>
 #dmin{background:#0c4a5b;color:#fff;width:min(420px,calc(100vw - 24px))}#dmin>div{padding:28px 22px;display:grid;gap:18px;justify-items:center;text-align:center}
@@ -352,7 +364,7 @@ function render(){
  `<ol>${R!==null?`<li class="${R>=now?'now':''}"><strong>${fmt(R)}</strong>${R<now?'Rendez-vous passé. Ajoutez les flacons dès leur réception.':'Votre rendez-vous'+(R>D.rdv?', plus tard que la date conseillée : risque de rupture':'')}</li>`:`<li class="${late?'now':''}"><strong>${late?'Dès maintenant':fmt(D.appel)}</strong>Appeler pour prendre rendez-vous</li>`}
  <li><strong>${fmt(D.rdv)}</strong>${D.rdv<now?'Date conseillée du rendez-vous, déjà dépassée':'Voir l’allergologue au plus tard'}</li><li><strong>${fmt(D.out)}</strong>Première prise sans stock${conc(t,D.out)?' (flacons '+esc(ir(conc(t,D.out)))+')':''}</li></ol>`)+
  `<form id="fr"><label style="flex:1 1 170px">Date de mon rendez-vous<input id="r-date" type="date" value="${esc(t.rdv||'')}"></label><button class="main">Noter</button></form>
- <div class="row">${downloads?'<button data-a="ics">Rappels pour mon agenda</button>':''}</div>${downloads?'<p class="soft small" style="margin-top:8px">Télécharge un fichier à ouvrir avec votre agenda, qui vous alertera à l’heure des prises.</p>':''}`;
+ <div class="row" style="margin-bottom:10px"><button class="main" data-a="rdv">Préparer un rendez-vous (PDF)</button></div><div class="row">${downloads?'<button data-a="ics">Rappels pour mon agenda</button>':''}</div>${downloads?'<p class="soft small" style="margin-top:8px">Télécharge un fichier à ouvrir avec votre agenda, qui vous alertera à l’heure des prises.</p>':''}`;
  const M=docs.get('medecin'),lien=M?.lien&&/^https:\/\//.test(M.lien)?M.lien:'';
  if(lien)$('fr').insertAdjacentHTML('beforebegin',`<p><a class="btn" href="${esc(lien)}" target="_blank" rel="noopener">Prendre rendez-vous en ligne</a></p>`);
  $('med').innerHTML='<h2>Mon médecin</h2>'+(M?`<p><strong style="font-size:18px">${esc(M.nom)}</strong>${M.spe?'<br>'+esc(M.spe):''}</p>${M.tel?`<p>Téléphone : <a href="tel:${esc(M.tel.replace(/[^+\d]/g,''))}">${esc(M.tel)}</a></p>`:''}${M.mail?`<p>E-mail : <a href="mailto:${esc(M.mail)}">${esc(M.mail)}</a></p>`:''}${M.adr?`<p>${esc(M.adr)}</p>`:''}${M.rem?`<p class="soft">${esc(M.rem)}</p>`:''}<div class="row" style="margin-top:14px"><button data-a="med">Modifier</button></div>`:'<p>Gardez ici le téléphone, l’adresse et le lien de prise de rendez-vous.</p><div class="row" style="margin-top:14px"><button class="main" data-a="med">Ajouter mon médecin</button></div>');
@@ -536,23 +548,23 @@ async function dl(id){const o=docs.get(id);try{const b=await blob(o.asset);await
 async function od(b){if(!sure(b))return;const id=b.dataset.od,o=docs.get(id);put(id,undefined);render();for(const a of fichiers(o))try{await assets.delete(a)}catch(e){console.warn(e)}}
 // Lecteur : photos, livrets et PDF, page par page, sans quitter l'application
 let V=null;
-async function lire(id){const o=docs.get(id),moi=V={id,n:1,nb:1,urls:[],pdf:null};
+async function lire(x){const o=typeof x==='string'?docs.get(x):x,id=o.id||'',moi=V={o,id,n:1,nb:1,urls:[],pdf:null};
  $('v-t').textContent=o.titre;$('v-p').innerHTML='<p style="margin:auto;padding:20px">Ouverture…</p>';$('v-p').classList.remove('zoom');$('v-z').setAttribute('aria-pressed','false');$('v-s').hidden=true;$('v-n').textContent='';if(!$('dv').open)$('dv').showModal();
  try{if(o.type==='application/pdf'){const L=await import('./pdf.min.mjs');L.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',location.href).href;
-   moi.pdf=await L.getDocument({data:new Uint8Array(await(await blob(o.asset)).arrayBuffer()),isEvalSupported:false}).promise;moi.nb=moi.pdf.numPages}
+   moi.pdf=await L.getDocument({data:new Uint8Array(await(o.blob||await blob(o.asset)).arrayBuffer()),isEvalSupported:false}).promise;moi.nb=moi.pdf.numPages}
   else moi.nb=fichiers(o).length}
  catch(e){console.error(e);if(V===moi)$('v-p').innerHTML=`<p style="margin:auto;padding:20px">${e?.name==='PasswordException'?'Ce PDF est protégé par un mot de passe.':'Ce document ne peut pas être affiché ici.'} Utilisez « Partager » pour l’ouvrir dans une autre application.</p>`;return}
  if(V!==moi)return moi.pdf?.destroy();
  $('v-p').innerHTML=Array.from({length:moi.nb},(_,i)=>`<div class="pg"><img alt="Page ${i+1}"></div>`).join('');
  $('v-s').hidden=!o.sommaire?.length;$('v-s').innerHTML='<option value="">Sommaire</option>'+(o.sommaire||[]).map(x=>`<option value="${+x.p}">${esc(x.t)}</option>`).join('');
- let k=1;try{k=Math.min(moi.nb,+localStorage.getItem('page-'+id)||1)}catch{}aller(k,true);page()}
-async function charge(i){const moi=V,g=$('v-p').children[i-1]?.querySelector('img');if(!g||g.dataset.ok)return;g.dataset.ok=1;const o=docs.get(moi.id);
+ let k=1;try{if(id)k=Math.min(moi.nb,+localStorage.getItem('page-'+id)||1)}catch{}aller(k,true);page()}
+async function charge(i){const moi=V,g=$('v-p').children[i-1]?.querySelector('img');if(!g||g.dataset.ok)return;g.dataset.ok=1;const o=moi.o;
  if(!moi.pdf){g.src=local_.url(fichiers(o)[i-1]);return}
  try{const p=await moi.pdf.getPage(i),v=p.getViewport({scale:1}),w=p.getViewport({scale:Math.min(1700/v.width,2400/v.height)}),c=document.createElement('canvas');c.width=w.width;c.height=w.height;await p.render({canvasContext:c.getContext('2d'),viewport:w}).promise;
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));c.width=c.height=0;const u=URL.createObjectURL(b);if(V!==moi)return URL.revokeObjectURL(u);moi.urls.push(u);g.src=u}catch(e){console.warn(e);g.alt='Page '+i+' illisible'}}
 const aller=(k,vite)=>{const P=$('v-p');P.scrollTo({left:(k-1)*P.clientWidth,behavior:vite||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})};
 function page(){if(!V)return;const P=$('v-p');V.n=Math.min(V.nb,Math.max(1,Math.round(P.scrollLeft/(P.clientWidth||1))+1));$('v-n').textContent=V.n+' / '+V.nb;$('v-a').disabled=V.n===1;$('v-b').disabled=V.n===V.nb;for(const i of[V.n,V.n+1,V.n-1])charge(i);
- if(V.nb>1)try{localStorage.setItem('page-'+V.id,V.n)}catch{}}
+ if(V.nb>1&&V.id)try{localStorage.setItem('page-'+V.id,V.n)}catch{}}
 $('v-p').onscroll=()=>{if(V&&$('v-p').querySelector('.pg'))page()};
 $('v-a').onclick=()=>aller(V.n-1);$('v-b').onclick=()=>aller(V.n+1);
 $('v-s').onchange=e=>{const k=+e.target.value;e.target.value='';if(k)aller(k,true)};
@@ -560,6 +572,37 @@ const zoom=()=>{const z=$('v-p').classList.toggle('zoom');$('v-z').setAttribute(
 $('dv').addEventListener('keydown',e=>{if(e.target.tagName==='SELECT'||!V)return;if(e.key==='ArrowRight'){e.preventDefault();aller(V.n+1)}if(e.key==='ArrowLeft'){e.preventDefault();aller(V.n-1)}});
 addEventListener('resize',()=>{if(V&&$('dv').open)aller(V.n,true)});
 $('dv').onclose=()=>{const v=V;V=null;$('v-p').innerHTML='';v?.urls.forEach(u=>URL.revokeObjectURL(u));v?.pdf?.destroy()};
+// Rapport PDF pour une consultation
+const SEC=[['resume','Traitement et bilan'],['notes','Réactions et notes'],['non','Doses non prises et motifs'],['mois','Calendrier des prises'],['flacons','Flacons et renouvellement'],['detail','Détail jour par jour']];let pret=null;
+const perime=()=>{pret=null;$('p-pret').hidden=true};
+function openP(){const r=docs.get('rapport'),t=tr();$('fp').reset();$('p-per').value=r?.per&&r.per!=='libre'?r.per:'90';
+ $('p-sec').innerHTML='<legend>Éléments à inclure</legend>'+SEC.map(([k,l])=>`<label class="opt"><input type="checkbox" id="p-s-${k}" ${r?r.sec.includes(k)?'checked':'':k!=='detail'?'checked':''}>${l}</label>`).join('');
+ const O=[...docs.values()].filter(d=>d.kind==='ord'&&(d.cat||'ord')!=='car').sort((a,b)=>b.date.localeCompare(a.date));$('p-doc').hidden=!O.length;
+ $('p-docs').innerHTML=O.map(o=>`<label class="opt"><input type="checkbox" data-doc="${esc(o.id)}"><span>${esc(o.titre)}<br><small>${fmt(n(o.date),{day:'numeric',month:'long',year:'numeric'})}</small></span></label>`).join('');
+ $('p-q').value=r?.questions||'';$('p-nom').value=r?.nom||'';$('p-err').hidden=true;$('p-du').min=t.debut;$('p-au').max=$('p-du').max=iso(today());periode();perime();$('dp').showModal()}
+function periode(){const v=$('p-per').value,t=tr();$('p-dates').hidden=v!=='libre';if(v==='libre')return;$('p-au').value=iso(today());$('p-du').value=v==='tout'?t.debut:iso(Math.max(n(t.debut),today()-v+1))}
+$('fp').oninput=e=>{perime();$('p-err').hidden=true;if(e.target.id==='p-per')periode()};
+function donnees(t,a,b,sec){const now=today(),co={day:'numeric',month:'short',year:'numeric'},J=[],on=k=>sec.includes(k),nf=i=>t.fl.find(f=>f.id===i)?.nom||'';let prev=0,pris=0,vides=0;const mot={};
+ for(let d=a;d<=b;d++){const r=rec(t,d),u=due(t,d),vide=!r&&u&&d<now&&d>=n(t.suivi);if(u&&(r||vide)){prev++}if(r?.s==='pris')pris++;if(vide)vides++;if(r?.s==='non'){const m=MOT[r.motif]||'Motif non précisé';mot[m]=(mot[m]||0)+1}J.push({d,r,vide})}
+ const plan1=concs(t).map(c=>{const P=t.pal.filter(p=>(p.c||'')===c);return(c?ir(c)+' : ':'')+P.map(p=>num(p.dose)+(p.j>1?` (${p.j} jours)`:'')).join(', puis ')+' '+pl(t.unite)}),D={periode:`Du ${fmt(a,{day:'numeric',month:'long',year:'numeric'})} au ${fmt(b,{day:'numeric',month:'long',year:'numeric'})}`,edite:'Édité le '+fmt(now,{day:'numeric',month:'long',year:'numeric'})+'.',medecin:docs.get('medecin')?.nom||''};
+ const tousPris=prev?J.filter(x=>due(t,x.d)&&x.r?.s==='pris').length:0;
+ if(on('resume'))D.resume={traitement:[['Traitement',t.nom],['Début',fmt(n(t.debut),{day:'numeric',month:'long',year:'numeric'})],['Dose actuelle',dq(t,now)+(t.tous===1?', chaque jour':', tous les '+t.tous+' jours')],...(t.pal.length>1?[['Progression des doses',plan1.join('\n')]]:[])],chiffres:[[`${tousPris} / ${prev}`,'prises effectuées'],[prev?Math.floor(tousPris/prev*100)+' %':'–','du traitement prévu'],(k=>[String(k),k>1?'doses non prises':'dose non prise'])(J.filter(x=>x.r?.s==='non').length),...(vides?[[String(vides),vides>1?'jours non renseignés':'jour non renseigné']]:[])]};
+ if(on('notes'))D.notes=J.filter(x=>x.r&&(x.r.note||x.r.motif==='effet')).map(({d,r})=>[fmt(d,co),r.motif==='effet'?'Effet indésirable':'',r.note||'Dose non prise, sans précision.']);
+ if(on('non'))D.non={motifs:Object.entries(mot).map(([k,v])=>`${k} : ${v}`).concat(vides?['Non renseigné : '+vides]:[]).join('   '),liste:J.filter(x=>x.vide||x.r?.s==='non').map(({d,r})=>[fmt(d,co),r?(MOT[r.motif]||'Motif non précisé')+(r.note?' : '+r.note:''):'Non renseigné'])};
+ if(on('detail'))D.detail=J.filter(x=>x.r||x.vide).map(({d,r})=>{const ok=r?.s==='pris';return[fmt(d,{weekday:'short',...co}),r?.h||'',ok?qty(r.dose,t.unite)+(r.c?' à '+ir(r.c):''):r?'Non prise':'Non renseigné',ok?(r.parts?r.parts.map(p=>nf(p.fl)).join(' puis '):nf(r.fl)):'',[!ok&&MOT[r?.motif],r?.note].filter(Boolean).join(' : '),!ok]});
+ if(on('mois')){const m=new Map;for(const x of J){const k=iso(x.d).slice(0,7);m.has(k)||m.set(k,new Map);m.get(k).set(x.d,x)}D.mois=[...m].map(([k,X])=>{const d0=n(k+'-01'),y=new Date(d0*864e5),nb=new Date(Date.UTC(y.getUTCFullYear(),y.getUTCMonth()+1,0)).getUTCDate(),nom=fmt(d0,{month:'long',year:'numeric'});return{nom:nom[0].toUpperCase()+nom.slice(1),vide:(y.getUTCDay()+6)%7,jours:Array.from({length:nb},(_,i)=>{const x=X.get(d0+i);return{s:x?.r?.s||(x?.vide?'vide':''),note:!!x?.r?.note}})}})}
+ if(on('flacons')){const act=order(t),oc=act.filter(f=>f.ouv),re=act.filter(f=>!f.ouv),q=dates(t,plan(t)),lg={weekday:'long',day:'numeric',month:'long',year:'numeric'};D.flacons=[['Flacons en cours',oc.map(f=>`${f.nom}${f.c?' ('+ir(f.c)+')':''} : reste ${qty(left(t,f),t.unite)}, ouvert le ${fmt(n(f.ouv),co)}`).join('\n')||'Aucun'],['Flacons en réserve',concs(t).map(c=>[c,re.filter(f=>(f.c||'')===c).length]).filter(x=>x[1]).map(([c,k])=>k+(c?' à '+ir(c):'')).join(', ')||'Aucun'],...(q?[['Stock suffisant jusqu’au',fmt(q.out-1,lg)],['Renouvellement au plus tard',fmt(q.rdv,lg)]]:[]),...(t.rdv?[['Rendez-vous noté',fmt(n(t.rdv),lg)]]:[])]}
+ return D}
+$('fp').onsubmit=async e=>{e.preventDefault();const B=$('p-ok');if(B.disabled)return;const t=tr(),a=Math.max(n($('p-du').value),n(t.debut)),b=Math.min(n($('p-au').value),today()),sec=SEC.map(x=>x[0]).filter(k=>$('p-s-'+k).checked),ids=[...$('p-docs').querySelectorAll('input:checked')].map(x=>x.dataset.doc),q=$('p-q').value.trim(),nom=$('p-nom').value.trim(),err=m=>{$('p-err').textContent=m;$('p-err').hidden=false};
+ if(b<a)return err('La date de fin doit être après la date de début.');if(!sec.length&&!ids.length&&!q)return err('Choisissez au moins un élément.');
+ put('rapport',{kind:'rap',per:$('p-per').value,sec,questions:q,nom});B.disabled=true;B.textContent='Création en cours…';perime();
+ try{const{rapport}=await import('./rapport.mjs'),D=donnees(t,a,b,sec);D.patient=nom;D.questions=q;D.annexes=[];for(const i of ids){const o=docs.get(i);D.annexes.push({titre:o.titre+', '+fmt(n(o.date),{day:'numeric',month:'long',year:'numeric'}),type:o.type,blob:await blob(o.asset)})}
+  const r=await rapport(D);pret={id:'',titre:'Rapport de suivi',type:'application/pdf',blob:r.blob,nom:`suivi-desensibilisation-${iso(today())}.pdf`};
+  $('p-txt').textContent=`Votre PDF est prêt : ${r.pages} page${r.pages>1?'s':''}.${r.rates.length?' Document non joint, car illisible ou protégé : '+r.rates.join(', ')+'.':''}`;$('p-pret').hidden=false;$('p-pret').scrollIntoView({block:'nearest'})}
+ catch(x){console.error(x);err('Le PDF n’a pas pu être créé. Fermez puis rouvrez l’application, et réessayez.')}
+ B.disabled=false;B.textContent='Créer le PDF'};
+$('p-voir').onclick=()=>pret&&lire(pret);
+$('p-part').onclick=async()=>{if(pret)try{await downloads.save({filename:pret.nom,data:pret.blob})}catch(e){if(e?.code!=='declined'){$('p-err').textContent='Le partage a échoué. Réessayez.';$('p-err').hidden=false}}};
 // Sauvegarde
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader;r.onload=()=>ok(r.result.split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
 async function exporter(){const B=$('b-exp');B.disabled=true;B.textContent='Préparation…';let perdu=0;
@@ -572,7 +615,7 @@ async function exporter(){const B=$('b-exp');B.disabled=true;B.textContent='Pré
 let lu=null;
 const DATE=/^\d{4}-\d\d-\d\d$/,ID=/^[\w-]{1,60}$/;
 const valide=(k,d)=>ID.test(k)&&d&&({trt:()=>d.id===k&&DATE.test(d.debut)&&DATE.test(d.suivi)&&d.tous>=1&&Array.isArray(d.fl)&&d.fl.every(f=>typeof f.nom==='string'&&f.cap>0)&&Array.isArray(d.pal)&&d.pal.length&&d.pal.every(p=>p.dose>0),
- mois:()=>ID.test(d.tid)&&/^\d{4}-\d\d$/.test(d.mois)&&k===d.tid+'_'+d.mois&&Object.entries(d.days).every(([j,r])=>/^\d\d$/.test(j)&&['pris','non'].includes(r.s)&&typeof r.dose==='number'),med:()=>typeof d.nom==='string',ord:()=>d.id===k&&DATE.test(d.date)&&ID.test(d.asset)&&typeof d.titre==='string'&&(!d.pages||Array.isArray(d.pages)&&d.pages.length&&d.pages.every(x=>ID.test(x)))&&(!d.sommaire||Array.isArray(d.sommaire)&&d.sommaire.every(x=>typeof x.t==='string'&&x.p>=1))})[d.kind]?.();
+ mois:()=>ID.test(d.tid)&&/^\d{4}-\d\d$/.test(d.mois)&&k===d.tid+'_'+d.mois&&Object.entries(d.days).every(([j,r])=>/^\d\d$/.test(j)&&['pris','non'].includes(r.s)&&typeof r.dose==='number'),med:()=>typeof d.nom==='string',rap:()=>typeof d.nom==='string'&&typeof d.questions==='string'&&Array.isArray(d.sec),ord:()=>d.id===k&&DATE.test(d.date)&&ID.test(d.asset)&&typeof d.titre==='string'&&(!d.pages||Array.isArray(d.pages)&&d.pages.length&&d.pages.every(x=>ID.test(x)))&&(!d.sommaire||Array.isArray(d.sommaire)&&d.sommaire.every(x=>typeof x.t==='string'&&x.p>=1))})[d.kind]?.();
 $('b-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
  try{const j=JSON.parse(await f.text());if(j.app!=='suivi-desensibilisation'||!Object.entries(j.docs).every(([k,d])=>valide(k,d)))throw 0;lu=j;
   const v=Object.values(j.docs),c=v.filter(d=>d.kind==='mois').reduce((s,m)=>s+Object.keys(m.days).length,0);
@@ -588,7 +631,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(s.o){onglet=s.o;render();scrollTo(0,0);return}if(s.fi){filtre=s.fi;$('histo').innerHTML='';render();return}
  if('close'in s)b.closest('dialog').close();else if(s.t){cur=s.t;render()}else if(s.d)openJ(+s.d,s.spl,s.non);else if(s.f)openF(s.f);else if(s.dl)dl(s.dl);else if(s.od)od(b);else if(s.v)lire(s.v);else if(s.add)openO(s.add)
  else if(s.end){const t=tr();save({[t.id]:{...t,fl:t.fl.map(f=>f.id===s.end?{...f,fin:iso(today())}:f)}},'Flacon terminé.')}
- else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,heures,med:openM,exporter,choisir:()=>$('b-file').click()})[s.a]()});
+ else if(s.a)({take:()=>{const m=tr().minut??2;take(today());minuteur(m)},minut:()=>minuteur(tr().minut||2),edit:()=>openT(tr()),new:()=>openT(),addfl:()=>openF(),ics,retry:start,hist:openH,heures,rdv:openP,med:openM,exporter,choisir:()=>$('b-file').click()})[s.a]()});
 document.addEventListener('submit',e=>{if(e.target.id!=='fr')return;e.preventDefault();const t=tr();save({[t.id]:{...t,rdv:$('r-date').value}},$('r-date').value?'Rendez-vous noté.':'Rendez-vous retiré.')});
 const shift=k=>{const d=new Date(mo*864e5);mo=Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+k,1)/864e5;render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('auj').onclick=()=>{mo=null;render()};

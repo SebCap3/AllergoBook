@@ -16,6 +16,6 @@ Application installable sur téléphone. Les données restent dans le navigateur
 Ouvrez l'icône, puis Sauvegarde > Restaurer une sauvegarde pour reprendre vos données.
 
 ## Modifier l'application
-Après une modification, augmentez le numéro de version `suivi-v10` dans `sw.js`. La nouvelle version apparaît à la deuxième ouverture.
+Après une modification, augmentez le numéro de version `suivi-v11` dans `sw.js`. La nouvelle version apparaît à la deuxième ouverture.
 
 Police Figtree sous licence SIL Open Font License 1.1. Lecture des PDF avec pdf.js 4.10.38 (Mozilla, licence Apache 2.0). Création des PDF avec pdf-lib 1.17.1 (licence MIT).

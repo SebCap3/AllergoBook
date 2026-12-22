@@ -45,6 +45,11 @@ export async function rapport(D) {
     C.forEach(([v, lib], i) => { const x = M + i * (w + 12); p.drawRectangle({x, y, width: w, height: 58, color: FOND}); ecrire(v, x + 10, y + 27, 21, G, BLEU); ecrire(lib, x + 10, y + 11, 9.5, N, GRIS); });
     y -= 4;
   }
+  if (D.aller) {
+    titre('Allergies');
+    if (!D.aller.length) para('Aucune allergie renseignée.', {c: GRIS});
+    for (const [nom, type, txt] of D.aller) { const g = lignes(nom, 160, 10, G), a = lignes(txt, L - 2 * M - 175), h = Math.max(g.length * 13 + (type ? 11 : 0), a.length * 14); place(Math.min(h, 200) + 6); y -= 6; g.forEach((l, i) => ecrire(l, M, y - 9 - i * 13, 10, G)); if (type) ecrire(type, M, y - 9 - g.length * 13, 9, N, GRIS); let bas = y - h; for (const l of a) { if (y - 14 < BAS) { page(); bas = y; } ecrire(l, M + 175, y - 9); y -= 14; } y = Math.min(y, bas); }
+  }
   if (D.questions) { titre('Mes questions'); para(D.questions, {t: 11}); }
   if (D.notes) {
     titre('Réactions et notes');

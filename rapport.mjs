@@ -75,6 +75,24 @@ export async function rapport(D) {
     }
     place(14); y -= 12; ecrire('Plein : prise effectuée.  Contour rouge : non prise.  Pointillés : non renseigné.  Point : note ce jour-là.', M, y, 8.5, N, GRIS); y -= 4;
   }
+  if (D.sym) {
+    titre('Symptômes et médicaments', D.sym.vide ? 20 : 190);
+    if (D.sym.vide) para('Aucun relevé sur la période.', {c: GRIS});
+    else {
+      paires(D.sym.infos); y -= 8; place(150); y -= 14; ecrire('Gêne moyenne ' + D.sym.unite + ', sur 9 (nez, yeux et respiration)', M, y, 9.5, G);
+      const h = 88, B = D.sym.barres, max = Math.max(3, ...B.map(b => b[1] || 0)) > 6 ? 9 : Math.max(3, ...B.map(b => b[1] || 0)) > 3 ? 6 : 3, x0 = M + 20, w = (L - M - x0) / B.length, y0 = y - 14 - h;
+      for (const v of [0, max / 3, max * 2 / 3, max]) { const yy = y0 + v / max * h; p.drawLine({start: {x: x0, y: yy}, end: {x: L - M, y: yy}, thickness: .5, color: TRAIT}); ecrire(String(v), M + 4, yy - 3, 8, N, GRIS); }
+      const pas = Math.ceil(B.length * 36 / (L - M - x0));
+      B.forEach(([lab, v], i) => { const lw = Math.min(26, w - 2); if (v !== null) p.drawRectangle({x: x0 + i * w + (w - lw) / 2, y: y0, width: lw, height: Math.max(1.2, v / max * h), color: BLEU}); if (i % pas === 0) { const t = net(lab); ecrire(t, x0 + i * w + (w - N.widthOfTextAtSize(t, 8)) / 2, y0 - 11, 8, N, GRIS); } });
+      y = y0 - 18;
+      if (D.sym.fortes.length) { place(34); y -= 14; ecrire('Jours de forte gêne', M, y, 10, G); y -= 4; for (const [d, m] of D.sym.fortes) { const a = lignes(m, L - 2 * M - 125); place(a.length * 14 + 3); y -= 3; ecrire(d, M, y - 9); for (const l of a) { ecrire(l, M + 125, y - 9); y -= 14; } } }
+    }
+  }
+  if (D.rdvs) {
+    titre('Rendez-vous précédents');
+    if (!D.rdvs.length) para('Aucun compte rendu sur la période.', {c: GRIS});
+    for (const [d, avec, txt] of D.rdvs) { place(46); y -= 16; ecrire(d + (avec ? ', ' + avec : ''), M, y, 10.5, G); y -= 2; para(txt); y -= 4; }
+  }
   if (D.flacons) { titre('Flacons et renouvellement'); paires(D.flacons); }
   if (D.detail) {
     const X = [M, M + 92, M + 134, M + 236, M + 312], fl = L - M - X[4];

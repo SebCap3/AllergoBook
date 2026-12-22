@@ -47,8 +47,13 @@ export async function rapport(D) {
   }
   if (D.aller) {
     titre('Allergies');
-    if (!D.aller.length) para('Aucune allergie renseignée.', {c: GRIS});
-    for (const [nom, type, txt] of D.aller) { const g = lignes(nom, 160, 10, G), a = lignes(txt, L - 2 * M - 175), h = Math.max(g.length * 13 + (type ? 11 : 0), a.length * 14); place(Math.min(h, 200) + 6); y -= 6; g.forEach((l, i) => ecrire(l, M, y - 9 - i * 13, 10, G)); if (type) ecrire(type, M, y - 9 - g.length * 13, 9, N, GRIS); let bas = y - h; for (const l of a) { if (y - 14 < BAS) { page(); bas = y; } ecrire(l, M + 175, y - 9); y -= 14; } y = Math.min(y, bas); }
+    if (!D.aller.L.length) para('Aucune allergie renseignée.', {c: GRIS});
+    for (const [nom, type, txt] of D.aller.L) { const g = lignes(nom, 160, 10, G), a = lignes(txt, L - 2 * M - 175), h = Math.max(g.length * 13 + (type ? 11 : 0), a.length * 14); place(Math.min(h, 200) + 6); y -= 6; g.forEach((l, i) => ecrire(l, M, y - 9 - i * 13, 10, G)); if (type) ecrire(type, M, y - 9 - g.length * 13, 9, N, GRIS); let bas = y - h; for (const l of a) { if (y - 14 < BAS) { page(); bas = y; } ecrire(l, M + 175, y - 9); y -= 14; } y = Math.min(y, bas); }
+  }
+  if (D.aller?.E.length) {
+    titre('Réactions à élucider');
+    para('Plusieurs aliments avaient été mangés : le responsable n’est pas identifié.', {c: GRIS}); if (D.aller.rev) para('Reviennent plusieurs fois : ' + D.aller.rev, {f: G});
+    y -= 4; for (const [d, g, txt] of D.aller.E) { const a = lignes(txt, L - 2 * M - 125), h = Math.max(26, a.length * 14); place(h + 5); y -= 5; ecrire(d, M, y - 9, 10, G); ecrire('Réaction ' + g, M, y - 21, 9, N, g === 'grave' ? ROUGE : GRIS); a.forEach((l, i) => ecrire(l, M + 125, y - 9 - i * 14)); y -= h; }
   }
   if (D.questions) { titre('Mes questions'); para(D.questions, {t: 11}); }
   if (D.notes) {
